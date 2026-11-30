@@ -8,21 +8,21 @@ int curPoints = 0;
 
 void setup() {
   //INPUT
-  for(int i; i++; i<=10){
-    pinMode(pins[i], INPUT);
-  }
+  // for(int i; i++; i<=10){
+    // pinMode(pins[i], INPUT);
+  // }
   Serial.begin(9600);
-
+// 
   lcdSetup();
 }
 
 void loop() {
-  for(int i = 0; i <= 10; i++) {
-    if(last[i] != current[i] && current[i] == HIGH){
+  // for(int i = 0; i <= 10; i++) {
+    // if(last[i] != current[i] && current[i] == HIGH){
       //one of them has had a point added
-      curPoints++;
-      Serial.println(curPoints); 
-    }
-    last[i] = current[i];
-  }
+      // curPoints++;
+      // Serial.println(curPoints); 
+    // }
+    // last[i] = current[i];
+  // }
 }
