@@ -6,11 +6,17 @@ LiquidCrystal_I2C lcd(0x3F, 16, 2);
 
 char lcd_row_1[17], lcd_row_2[17];
 
-void lcdSetup() {
-  Serial.print("Heyyyyy");
+void setup() {
+  Serial.begin(9600);
 
   lcd.init();
   lcd.backlight();
+
+  lcdLoop();
+}
+
+void loop() {
+  receiveScores();
 }
 
 void lcdLoop() {
@@ -33,8 +39,8 @@ int getScore(int index) {
 void setScore(int index, int score) {
   int address = index * 2;
 
-  EEPROM[address] = score & 0xFF;
-  EEPROM[address] = (score >> 8) & 0xFF;
+  EEPROM.update(address, score & 0xFF);
+  EEPROM.update(address + 1, (score >> 8) & 0xFF);
 }
 
 void addScore(int score) {
@@ -47,6 +53,17 @@ void addScore(int score) {
 
       setScore(i, score);
       return;
+    }
+  }
+}
+
+void receiveScores() {
+  if (Serial.available()) {
+    int score = Serial.parseInt();
+
+    if (score > 0) {
+      addScore(score);
+      lcdLoop();
     }
   }
 }
