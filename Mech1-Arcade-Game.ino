@@ -1,16 +1,16 @@
 const int pins[3] = {10,11,12};
 const int buzzerPin = 2;
 //states
-int last[3] = {false,false,false};
-int current[3] = {false,false,false};
+int last[3] = {HIGH,HIGH,HIGH};
+int current[3] = {HIGH,HIGH,HIGH};
 //other 
-int output = 1; 
+unsigned long buzzerStart = 0 ; 
 int curPoints = 0; 
 int lastCurPoints = 0; 
-
+bool buzzerActive = false; 
 void setup() {
   //INPUT
-  for(int i =0 ; i<=3;i++){
+  for(int i =0 ; i<=2;i++){
     pinMode(pins[i], INPUT);
   }
   pinMode(buzzerPin, OUTPUT);
@@ -18,23 +18,22 @@ void setup() {
 }
 
 void loop() {
-  for(int i = 0; i <3; i++) {
+  for(int i = 0; i<=2; i++) {
     current[i] = digitalRead(pins[i]);
-    if(last[i] != current[i] && current[i] == HIGH){
+    if(last[i] == HIGH && current[i] == LOW){
       //one of them has had a point added
       curPoints++;
       Serial.println(curPoints); 
+      playBuzzer();
     }
     last[i] = current[i];
   }
-  if (lastCurPoints != curPoints){ 
-    playBuzzer(); 
+  if (buzzerActive && millis()-buzzerStart >= 1000){
+    noTone(buzzerPin);
   }
-  Serial.println(curPoints);
 }
 void playBuzzer(){ 
   tone(buzzerPin, 1000);
-  delay(1000);
-  noTone(buzzerPin);
-  lastCurPoints = curPoints;
+  buzzerActive = true; 
+  buzzerStart = millis();
 }
