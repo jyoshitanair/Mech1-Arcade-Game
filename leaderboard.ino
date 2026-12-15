@@ -1,69 +1,113 @@
-// #include <Wire.h>
-// #include <LiquidCrystal_I2C.h>
-// #include <EEPROM.h>
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+#include <EEPROM.h>
 
-// LiquidCrystal_I2C lcd(0x3F, 16, 2);
+LiquidCrystal_I2C lcd(0x3F, 16, 2);
 
-// char lcd_row_1[17], lcd_row_2[17];
+char lcd_row_1[17], lcd_row_2[17];
 
-// void setup() {
-//   Serial.begin(9600);
+const int buzzerPin = 4;
 
-//   lcd.init();
-//   lcd.backlight();
+int notes[] = {
+  262, 262, 392, 392, 440, 440, 392,
+  349, 349, 330, 330, 294, 294, 262
+};
 
-//   lcdLoop();
-// }
+int noteLengths[] = {
+  500, 500, 500, 500, 500, 500, 1000,
+  500, 500, 500, 500, 500, 500, 1000
+};
 
-// void loop() {
-//   receiveScores();
-// }
+const int songLength = sizeof(notes) / sizeof(notes[0]);
 
-// void lcdLoop() {
-//   sprintf(lcd_row_1, "1. %-5d3. %-5d", getScore(0), getScore(2));
-//   sprintf(lcd_row_2, "2. %-5d4. %-5d", getScore(1), getScore(3));
+int musicNoteIndex = 0;
+unsigned long musicNoteStart = 0;
 
-//   lcd.setCursor(0, 0);
-//   lcd.print(lcd_row_1);
+void setup() {
+  Serial.begin(9600);
 
-//   lcd.setCursor(0, 1);
-//   lcd.print(lcd_row_2);
-// }
+  pinMode(buzzerPin, OUTPUT);
 
-// int getScore(int index) {
-//   int address = index * 2;
+  lcd.init();
+  lcd.backlight();
 
-//   return EEPROM[address] | (EEPROM[address + 1] << 8);
-// }
+  lcdLoop();
 
-// void setScore(int index, int score) {
-//   int address = index * 2;
+  playNextNote();
+}
 
-//   EEPROM.update(address, score & 0xFF);
-//   EEPROM.update(address + 1, (score >> 8) & 0xFF);
-// }
+void loop() {
+  receiveScores();
+  updateMusic();
+}
 
-// void addScore(int score) {
-//   for (int i = 0; i < 4; i++) {
-//     if (score > getScore(i)) {
+void lcdLoop() {
+  sprintf(lcd_row_1, "1. %-5d3. %-5d", getScore(0), getScore(2));
+  sprintf(lcd_row_2, "2. %-5d4. %-5d", getScore(1), getScore(3));
 
-//       for (int j = 3; j > i; j--) {
-//         setScore(j, getScore(j - 1));
-//       }
+  lcd.setCursor(0, 0);
+  lcd.print(lcd_row_1);
 
-//       setScore(i, score);
-//       return;
-//     }
-//   }
-// }
+  lcd.setCursor(0, 1);
+  lcd.print(lcd_row_2);
+}
 
-// void receiveScores() {
-//   if (Serial.available()) {
-//     int score = Serial.parseInt();
+int getScore(int index) {
+  int address = index * 2;
 
-//     if (score > 0) {
-//       addScore(score);
-//       lcdLoop();
-//     }
-//   }
-// }
+  return EEPROM[address] | (EEPROM[address + 1] << 8);
+}
+
+void setScore(int index, int score) {
+  int address = index * 2;
+
+  EEPROM.update(address, score & 0xFF);
+  EEPROM.update(address + 1, (score >> 8) & 0xFF);
+}
+
+void addScore(int score) {
+  for (int i = 0; i < 4; i++) {
+    if (score > getScore(i)) {
+
+      for (int j = 3; j > i; j--) {
+        setScore(j, getScore(j - 1));
+      }
+
+      setScore(i, score);
+      return;
+    }
+  }
+}
+
+void receiveScores() {
+  if (Serial.available()) {
+    int score = Serial.parseInt();
+
+    if (score > 0) {
+      addScore(score);
+      lcdLoop();
+    }
+  }
+}
+
+void playNextNote() {
+  if (notes[musicNoteIndex] > 0) {
+    tone(buzzerPin, notes[musicNoteIndex]);
+  } else {
+    noTone(buzzerPin);
+  }
+
+  musicNoteStart = millis();
+}
+
+void updateMusic() {
+  if (millis() - musicNoteStart >= noteLengths[musicNoteIndex]) {
+    musicNoteIndex++;
+
+    if (musicNoteIndex >= songLength) {
+      musicNoteIndex = 0;
+    }
+
+    playNextNote();
+  }
+}
