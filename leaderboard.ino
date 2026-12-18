@@ -1,6 +1,7 @@
 #include <Wire.h>
 #include <LiquidCrystal_I2C.h>
 #include <EEPROM.h>
+#include "leaderboard_melody.h"
 
 LiquidCrystal_I2C lcd(0x3F, 16, 2);
 
@@ -8,20 +9,12 @@ char lcd_row_1[17], lcd_row_2[17];
 
 const int buzzerPin = 4;
 
-int notes[] = {
-  262, 262, 392, 392, 440, 440, 392,
-  349, 349, 330, 330, 294, 294, 262
-};
+const size_t songLength = sizeof(melody) / sizeof(melody[0]);
+const uint16_t noteGapMs = 12;
 
-int noteLengths[] = {
-  500, 500, 500, 500, 500, 500, 1000,
-  500, 500, 500, 500, 500, 500, 1000
-};
-
-const int songLength = sizeof(notes) / sizeof(notes[0]);
-
-int musicNoteIndex = 0;
+size_t musicNoteIndex = 0;
 unsigned long musicNoteStart = 0;
+uint16_t currentNoteDuration = 0;
 
 void setup() {
   Serial.begin(9600);
@@ -91,8 +84,12 @@ void receiveScores() {
 }
 
 void playNextNote() {
-  if (notes[musicNoteIndex] > 0) {
-    tone(buzzerPin, notes[musicNoteIndex]);
+  const MelodyNote &note = melody[musicNoteIndex];
+  const uint16_t frequency = pgm_read_word(&note.frequencyHz);
+  currentNoteDuration = pgm_read_word(&note.durationMs);
+
+  if (frequency > 0) {
+    tone(buzzerPin, frequency, currentNoteDuration - noteGapMs);
   } else {
     noTone(buzzerPin);
   }
@@ -101,7 +98,7 @@ void playNextNote() {
 }
 
 void updateMusic() {
-  if (millis() - musicNoteStart >= noteLengths[musicNoteIndex]) {
+  if (millis() - musicNoteStart >= currentNoteDuration) {
     musicNoteIndex++;
 
     if (musicNoteIndex >= songLength) {
